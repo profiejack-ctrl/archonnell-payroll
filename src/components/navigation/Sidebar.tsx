@@ -49,11 +49,21 @@ export function Sidebar({onNavigate}:{onNavigate?:()=>void}){
   const items=(list:NavItem[])=>visible(list).map(item=>item.children
     ?<Group key={item.label} item={item} collapsed={collapsed} open={openGroup===item.label} onToggle={()=>setOpenGroup(openGroup===item.label?null:item.label)}/>
     :<Link key={item.to} item={item} collapsed={collapsed}/>);
+  const customLogo = companyLogo();
+  const sidebarIcon = customLogo && customLogo !== '/logo.png' ? customLogo : '/logo-icon.png';
+
   // The logo and the user box stay in place; only the menu between them scrolls.
   return <aside className={`sticky top-0 flex h-screen shrink-0 flex-col bg-[var(--sidebar-bg)] px-3 py-3 text-white transition-[width] duration-300 ease-in-out max-lg:h-dvh ${collapsed?'w-[84px]':'w-[260px]'}`}>
-    <div className={`flex shrink-0 items-center gap-2.5 pb-4 pt-1 ${collapsed?'justify-center px-0':'px-1.5'}`}>
-      <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-white p-0.5"><img src={companyLogo()} alt="" className="h-full w-full object-contain"/></div>
-      {!collapsed&&<div><div className="text-[13px] font-bold">ARCHON NELL INC.</div><div className="text-[11px] font-medium uppercase tracking-[0.25em] text-[var(--sidebar-muted)]">PAYROLL &amp; BENEFITS</div></div>}
+    <div className={`flex shrink-0 items-center pb-4 pt-1.5 ${collapsed ? 'justify-center px-0' : 'gap-3 px-1.5'}`}>
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center">
+        <img src={sidebarIcon} alt="Archon Nell" className="h-10 w-10 object-contain" />
+      </div>
+      {!collapsed && (
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[14px] font-bold tracking-tight text-white">ARCHON NELL INC.</div>
+          <div className="truncate text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--sidebar-muted)]">PAYROLL &amp; BENEFITS</div>
+        </div>
+      )}
     </div>
     <nav onClick={event=>{if((event.target as HTMLElement).closest('a'))onNavigate?.()}} className="-mr-2 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-2 [scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin]">
       {items(overview)}

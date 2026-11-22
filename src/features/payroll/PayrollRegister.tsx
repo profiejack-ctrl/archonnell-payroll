@@ -2,6 +2,10 @@ import {useEffect,useState} from 'react';
 import {Card} from '../../components/common/ui';
 import {apiClient} from '../../services/api/apiClient';
 import type {PayrollRegister as Register} from '../../../backend-render/payrollRegister.js';
+import {buildRegister} from '../../../backend-render/payrollRegister.js';
+import {RUNS_KEY} from './payrollRuns';
+import type {PayrollRun} from './payrollRuns';
+import {read} from '../../utils/storage';
 
 const nf=(value:number)=>value.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 // Screen: scrolls sideways with the Employee column fixed. Print: only the register, full width on landscape paper.
@@ -22,9 +26,18 @@ export function PayrollRegister({runId,refresh}:{runId:string;refresh:number}){
  const[register,setRegister]=useState<Register|null>(null),[error,setError]=useState('');
  useEffect(()=>{
   let active=true;
-  apiClient.get<{data:Register}>(`/payroll/runs/${encodeURIComponent(runId)}/register`)
+  const localRun = read<PayrollRun[]>(RUNS_KEY, []).find(r => r.id === runId);
+  if (localRun) {
+    setRegister(buildRegister(localRun, { showTax: true }));
+    setError('');
+  }
+  apiClient.get<{data:Register}>(`/runs/${encodeURIComponent(runId)}/register`)
    .then(response=>{if(active){setRegister(response.data);setError('')}})
-   .catch(cause=>{if(active)setError(cause instanceof Error&&cause.message?cause.message:'The payroll register could not be loaded.')});
+   .catch(cause=>{
+     if (active && !localRun) {
+       setError(cause instanceof Error&&cause.message?cause.message:'The payroll register could not be loaded.');
+     }
+   });
   return()=>{active=false};
  },[runId,refresh]);
  return <Card className="register-print min-w-0 !p-0">

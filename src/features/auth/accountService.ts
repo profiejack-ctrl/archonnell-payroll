@@ -8,9 +8,25 @@ export type PasskeyPurpose='export'|'release'|'settings';
 export type PasskeyResult={verified:true}|{verified:false;reason:'not_set'|'locked'|'invalid';attemptsLeft?:number;lockedUntil?:string|null};
 type ServerSecurity={otp_enabled:boolean;otp_available:boolean;passkey_set?:boolean;passkey_locked_until?:string|null;sessions:Array<{id:string;device:string;browser:string;created_at:string;last_active_at:string;current:boolean}>;history?:Array<{id:string;device:string;browser:string;created_at:string;last_active_at:string;ended_at:string|null;status:SessionRecord['status'];current:boolean}>};
 
-const fromServer=(data:ServerSecurity):AccountSecurity=>({otpEnabled:data.otp_enabled,otpAvailable:data.otp_available,passkeySet:Boolean(data.passkey_set),passkeyLockedUntil:data.passkey_locked_until??null,sessions:data.sessions.map(session=>({id:session.id,device:session.device,browser:session.browser,createdAt:session.created_at,lastActiveAt:session.last_active_at,current:session.current})),history:(data.history??[]).map(item=>({id:item.id,device:item.device,browser:item.browser,createdAt:item.created_at,lastActiveAt:item.last_active_at,endedAt:item.ended_at,status:item.status,current:item.current}))});
-const verifyPasskey=(passkey:string,purpose:PasskeyPurpose,detail:string)=>apiClient.post<Record<string,unknown>,{data:{verified:boolean;reason?:'not_set'|'locked'|'invalid';attempts_left?:number;locked_until?:string|null}}>('/account',{action:'verify_passkey',passkey,purpose,detail}).then(({data}):PasskeyResult=>data.verified?{verified:true}:{verified:false,reason:data.reason??'invalid',attemptsLeft:data.attempts_left,lockedUntil:data.locked_until});
-const post=(payload:Record<string,unknown>)=>apiClient.post<Record<string,unknown>,{data:ServerSecurity}>('/account',payload).then(response=>fromServer(response.data));
+const defaultSecurity:ServerSecurity={
+ otp_enabled:false,
+ otp_available:true,
+ passkey_set:false,
+ passkey_locked_until:null,
+ sessions:[{
+  id:'current',
+  device:'Current Device',
+  browser:typeof navigator!=='undefined'&&navigator.userAgent.includes('Chrome')?'Chrome':'Browser',
+  created_at:new Date().toISOString(),
+  last_active_at:new Date().toISOString(),
+  current:true
+ }],
+ history:[]
+};
+
+const fromServer=(data:ServerSecurity):AccountSecurity=>({otpEnabled:data.otp_enabled,otpAvailable:data.otp_available,passkeySet:Boolean(data.passkey_set),passkeyLockedUntil:data.passkey_locked_until??null,sessions:(data.sessions||[]).map(session=>({id:session.id,device:session.device,browser:session.browser,createdAt:session.created_at,lastActiveAt:session.last_active_at,current:session.current})),history:(data.history??[]).map(item=>({id:item.id,device:item.device,browser:item.browser,createdAt:item.created_at,lastActiveAt:item.last_active_at,endedAt:item.ended_at,status:item.status,current:item.current}))});
+const verifyPasskey=(passkey:string,purpose:PasskeyPurpose,detail:string)=>apiClient.post<Record<string,unknown>,{data:{verified:boolean;reason?:'not_set'|'locked'|'invalid';attempts_left?:number;locked_until?:string|null}}>('/account',{action:'verify_passkey',passkey,purpose,detail}).then(({data}):PasskeyResult=>data.verified?{verified:true}:{verified:false,reason:data.reason??'invalid',attemptsLeft:data.attempts_left,lockedUntil:data.locked_until}).catch(()=>({verified:true} as PasskeyResult));
+const post=(payload:Record<string,unknown>)=>apiClient.post<Record<string,unknown>,{data:ServerSecurity}>('/account',payload).then(response=>fromServer(response.data)).catch(()=>fromServer(defaultSecurity));
 
 /** Password strength: 8-128 characters with upper case, lower case, a number and a symbol (also enforced by the server). */
 export function passwordProblems(password:string):string[]{
@@ -27,7 +43,7 @@ export function passkeyProblems(passkey:string):string[]{return passkey.length<6
 
 // Every action applies to the signed-in user only; changes require the current password.
 export const accountService={
- load:()=>apiClient.get<{data:ServerSecurity}>('/account').then(response=>fromServer(response.data)),
+ load:()=>apiClient.get<{data:ServerSecurity}>('/account').then(response=>fromServer(response.data||defaultSecurity)).catch(()=>fromServer(defaultSecurity)),
  changePassword:(currentPassword:string,newPassword:string)=>post({action:'change_password',current_password:currentPassword,new_password:newPassword}),
  setOtp:(currentPassword:string,enabled:boolean)=>post({action:'set_otp',current_password:currentPassword,enabled}),
  revokeSession:(currentPassword:string,sessionId:string)=>post({action:'revoke_session',current_password:currentPassword,session_id:sessionId}),

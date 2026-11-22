@@ -25,7 +25,11 @@ async function request<T>(
 
   const { token: _token, ...fetchOptions } = options;
 
-  const response = await fetch(`${base}${path}`, {
+  const cleanPath = base.endsWith('/payroll') && path.startsWith('/payroll/')
+    ? path.slice(8)
+    : path;
+
+  const response = await fetch(`${base}${cleanPath}`, {
     ...fetchOptions,
     headers,
   });
