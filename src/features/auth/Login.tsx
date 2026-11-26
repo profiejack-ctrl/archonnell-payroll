@@ -57,7 +57,7 @@ export default function Login({ onSignedIn }: { onSignedIn: (s: Session) => void
             className="h-14 sm:h-20 lg:h-22 w-auto max-w-[280px] sm:max-w-[340px] lg:max-w-[380px] object-contain drop-shadow-sm"
           />
           <p className="mt-3 text-[13px] sm:text-[14.5px] font-medium text-slate-500 tracking-tight text-center">
-            Performance &amp; Development Management
+            Payroll &amp; Benefits Management
           </p>
         </div>
 
