@@ -136,6 +136,7 @@ export async function refreshCurrentUser():Promise<boolean>{
    const token = (typeof window !== 'undefined' ? window.localStorage.getItem('archon_token') : null) || read<string>('session:token', '');
    if (!token) return false;
    const response = await fetch(`${AUTH_URL}/me`, {
+     cache: 'no-store',
      headers: { 'Authorization': `Bearer ${token}` }
    });
    if (!response.ok) return false;

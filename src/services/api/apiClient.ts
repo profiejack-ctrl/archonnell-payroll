@@ -30,6 +30,7 @@ async function request<T>(
     : path;
 
   const response = await fetch(`${base}${cleanPath}`, {
+    cache: 'no-store',
     ...fetchOptions,
     headers,
   });
